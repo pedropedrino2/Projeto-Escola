@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      text-align: center;
+      padding: 40px;
+    }
+
+    #quiz-container {
+      background-color: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      max-width: 800px;
+      margin: auto;
+    }
+
+    .question {
+      font-size: 22px;
+      margin-bottom: 20px;
+    }
+
+    .option {
+      display: block;
+      background-color: #2196f3;
+      color: white;
+      margin: 10px auto;
+      padding: 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s;
+      font-size: 18px;
+      max-width: 500px;
+    }
+
+    .option:hover {
+      background-color: #1976d2;
+    }
+
+    .correct { background-color: #4caf50 !important; }
+    .wrong { background-color: #f44336 !important; }
+
+    #score {
+      font-size: 20px;
+      margin-top: 20px;
+    }
+
+    #controls {
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background-color: #1976d2;
+      color: white;
+    }
+
+    button:hover {
+      background-color: #0d47a1;
+    }
+
+    #explanation-box {
+      margin-top: 20px;
+      font-style: italic;
+      display: none;
+    }
+
+    #timer {
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    #leaderboard {
+      margin-top: 30px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+    }
+
+    th {
+      background: #1976d2;
+      color: white;
+    }
+
+    img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="start-screen">
+    <h2>Bem-vindo ao Quiz!</h2>
+    <p>Digite seu nome para começar:</p>
+    <input type="text" id="player-name" placeholder="Seu nome">
+    <button onclick="startQuiz()">Iniciar</button>
+  </div>
+
+  <div id="quiz-container" style="display:none;">
+    <div id="timer">Tempo: 0s</div>
+    <div id="question" class="question">Carregando pergunta...</div>
+    <img id="question-img" src="" alt="" style="display:none;">
+    <div id="options"></div>
+    <div id="controls">
+      <button id="explain-btn" style="display:none;">Explicação</button>
+      <button id="next-btn" style="display:none;">Próxima Pergunta</button>
+    </div>
+    <div id="explanation-box"></div>
+    <div id="score"></div>
+  </div>
+
+  <div id="leaderboard" style="display:none;">
+    <h2>Leaderboard</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Posição</th>
+          <th>Jogador</th>
+          <th>Pontos</th>
+          <th>Porcentagem</th>
+          <th>Tempo</th>
+        </tr>
+      </thead>
+      <tbody id="leaderboard-body"></tbody>
+    </table>
+    <button onclick="restartQuiz()">Reiniciar Quiz</button>
+    <button onclick="resetLeaderboard()">Resetar Leaderboard</button>
+  </div>
+
+  <script>
+    const questions = [
+      // 🎨 Arte (10)
+      { question: "Quem pintou a Mona Lisa?", options: ["Leonardo da Vinci", "Michelangelo", "Raphael", "Van Gogh"], answer: 0, explanation: "A Mona Lisa foi pintada por Leonardo da Vinci no século XVI.", image: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Mona_Lisa.jpg" },
+      { question: "Qual movimento artístico Salvador Dalí representou?", options: ["Cubismo", "Impressionismo", "Surrealismo", "Barroco"], answer: 2, explanation: "Dalí foi um dos maiores representantes do Surrealismo.", image: "https://upload.wikimedia.org/wikipedia/en/d/dd/The_Persistence_of_Memory.jpg" },
+      { question: "Qual é o nome da obra de Michelangelo no teto da Capela Sistina?", options: ["O Juízo Final", "A Criação de Adão", "O Nascimento de Vênus", "A Última Ceia"], answer: 1, explanation: "A famosa pintura no teto da Capela Sistina é 'A Criação de Adão'.", image: "https://upload.wikimedia.org/wikipedia/commons/2/25/Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg" },
+      { question: "Qual pintor cortou parte da própria orelha?", options: ["Picasso", "Rembrandt", "Van Gogh", "Monet"], answer: 2, explanation: "Vincent Van Gogh cortou parte da própria orelha em 1888.", image: "https://upload.wikimedia.org/wikipedia/commons/1/1b/VanGogh1887_Selbstbildnis.jpg" },
+      { question: "O que caracteriza o movimento impressionista?", options: ["Linhas fortes", "Uso de luz e cor para captar momentos", "Pinturas religiosas", "Esculturas de mármore"], answer: 1, explanation: "O Impressionismo captava a luz e a cor de forma espontânea.", image: "https://upload.wikimedia.org/wikipedia/commons/0/0d/Claude_Monet_-_Impression%2C_Sunrise_-_Google_Art_Project.jpg" },
+      { question: "Quem pintou 'Guernica'?", options: ["Dalí", "Picasso", "Miró", "Goya"], answer: 1, explanation: "Pablo Picasso pintou 'Guernica' em 1937.", image: "https://upload.wikimedia.org/wikipedia/en/7/74/PicassoGuernica.jpg" },
+      { question: "Qual artista é famoso por suas 'latas de sopa Campbell'?", options: ["Warhol", "Pollock", "Rothko", "Basquiat"], answer: 0, explanation: "Andy Warhol é o ícone da Pop Art.", image: "https://upload.wikimedia.org/wikipedia/en/5/5a/Campbell%27s_Soup_Cans_MOMA.jpg" },
+      { question: "Qual artista criou 'O Nascimento de Vênus'?", options: ["Botticelli", "Da Vinci", "Michelangelo", "Donatello"], answer: 0, explanation: "A famosa obra renascentista é de Sandro Botticelli.", image: "https://upload.wikimedia.org/wikipedia/commons/1/1c/Birth_of_Venus_Botticelli.jpg" },
+      { question: "Qual movimento Jackson Pollock representava?", options: ["Pop Art", "Expressionismo Abstrato", "Cubismo", "Futurismo"], answer: 1, explanation: "Pollock é conhecido por suas pinturas em dripping no Expressionismo Abstrato.", image: "https://upload.wikimedia.org/wikipedia/en/4/4a/No._5%2C_1948.jpg" },
+      { question: "Quem pintou 'A Noite Estrelada'?", options: ["Van Gogh", "Monet", "Cézanne", "Degas"], answer: 0, explanation: "Van Gogh pintou 'A Noite Estrelada' em 1889.", image: "https://upload.wikimedia.org/wikipedia/commons/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg" },
+
+      // 🇬🇧 Inglês (10)
+      { question: "Qual é o verbo 'to be' no passado para 'I'?", options: ["Were", "Is", "Am", "Was"], answer: 3, explanation: "A forma correta é 'I was'.", image: "" },
+      { question: "Traduza: 'I’m going to school.'", options: ["Eu fui para a escola", "Eu estou indo para a escola", "Eu irei da escola", "Eu estou na escola"], answer: 1, explanation: "A tradução correta é 'Eu estou indo para a escola'.", image: "" },
+      { question: "Qual dessas palavras é um adjetivo?", options: ["Quickly", "Beautiful", "Run", "Eat"], answer: 1, explanation: "'Beautiful' é um adjetivo.", image: "" },
+      { question: "Qual é o plural de 'child'?", options: ["Childs", "Children", "Childes", "Kids"], answer: 1, explanation: "O plural irregular de 'child' é 'children'.", image: "" },
+      { question: "Complete: She ___ a good student.", options: ["are", "am", "is", "be"], answer: 2, explanation: "A forma correta é 'She is a good student'.", image: "" },
+      { question: "Qual é o passado do verbo 'to go'?", options: ["Goed", "Went", "Goes", "Gone"], answer: 1, explanation: "O passado de 'go' é 'went'.", image: "" },
+      { question: "Traduza: 'He has been studying all day.'", options: ["Ele estudará o dia todo", "Ele está estudando agora", "Ele tem estudado o dia todo", "Ele estudou ontem"], answer: 2, explanation: "A tradução correta é 'Ele tem estudado o dia todo'.", image: "" },
+      { question: "Qual dessas frases está no futuro simples?", options: ["She will travel tomorrow", "She travels tomorrow", "She is traveling tomorrow", "She traveled yesterday"], answer: 0, explanation: "O futuro simples é formado com 'will'.", image: "" },
+      { question: "O que significa 'to make ends meet'?", options: ["Encontrar amigos", "Sobreviver financeiramente", "Organizar festas", "Ficar em forma"], answer: 1, explanation: "A expressão significa 'sobreviver financeiramente'.", image: "" },
+      { question: "Qual é o comparativo de 'good'?", options: ["Gooder", "More good", "Better", "Best"], answer: 2, explanation: "O comparativo irregular de 'good' é 'better'.", image: "" }
+    ];
+
+    // 🔀 Função para embaralhar
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    shuffle(questions); // embaralha perguntas no início
+
+    let currentQuestion = 0;
+    let score = 0;
+    let timer = 0;
+    let timerInterval;
+    let playerName = "";
+
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const scoreEl = document.getElementById("score");
+    const nextBtn = document.getElementById("next-btn");
+    const explainBtn = document.getElementById("explain-btn");
+    const explanationBox = document.getElementById("explanation-box");
+    const timerEl = document.getElementById("timer");
+    const questionImg = document.getElementById("question-img");
+
+    function startQuiz() {
+      playerName = document.getElementById("player-name").value.trim();
+      if (!playerName) {
+        alert("Digite seu nome!");
+        return;
+      }
+      document.getElementById("start-screen").style.display = "none";
+      document.getElementById("quiz-container").style.display = "block";
+
+      timerInterval = setInterval(() => {
+        timer++;
+        timerEl.textContent = `Tempo: ${timer}s`;
+      }, 1000);
+
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const q = questions[currentQuestion];
+      questionEl.textContent = q.question;
+      optionsEl.innerHTML = "";
+      explanationBox.style.display = "none";
+      explanationBox.textContent = "";
+      if (q.image) {
+        questionImg.style.display = "block";
+        questionImg.src = q.image;
+      } else {
+        questionImg.style.display = "none";
+      }
+
+      q.options.forEach((option, index) => {
+        const btn = document.createElement("button");
+        btn.textContent = option;
+        btn.className = "option";
+        btn.onclick = () => checkAnswer(index);
+        optionsEl.appendChild(btn);
+      });
+
+      nextBtn.style.display = "none";
+      explainBtn.style.display = "none";
+    }
+
+    function checkAnswer(selected) {
+      const q = questions[currentQuestion];
+      const buttons = document.querySelectorAll(".option");
+
+      buttons.forEach((btn, index) => {
+        btn.disabled = true;
+        if (index === q.answer) {
+          btn.classList.add("correct");
+        } else if (index === selected) {
+          btn.classList.add("wrong");
+        }
+      });
+
+      if (selected === q.answer) score++;
+
+      explainBtn.style.display = "inline-block";
+      nextBtn.style.display = "inline-block";
+    }
+
+    explainBtn.addEventListener("click", () => {
+      const q = questions[currentQuestion];
+      explanationBox.textContent = q.explanation;
+      explanationBox.style.display = "block";
+    });
+
+    nextBtn.addEventListener("click", () => {
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        showQuestion();
+      } else {
+        showFinalScore();
+      }
+    });
+
+    function showFinalScore() {
+      clearInterval(timerInterval);
+      document.getElementById("quiz-container").style.display = "none";
+      document.getElementById("leaderboard").style.display = "block";
+
+      const percent = Math.round((score / questions.length) * 100);
+
+      const leaderboardBody = document.getElementById("leaderboard-body");
+      const row = document.createElement("tr");
+      row.innerHTML = `<td></td><td>${playerName}</td><td>${score}/${questions.length}</td><td>${percent}%</td><td>${timer}s</td>`;
+      leaderboardBody.appendChild(row);
+
+      // Reordenar leaderboard
+      let rows = Array.from(leaderboardBody.querySelectorAll("tr"));
+      rows.sort((a, b) => {
+        let percentA = parseInt(a.children[3].textContent);
+        let percentB = parseInt(b.children[3].textContent);
+        let timeA = parseInt(a.children[4].textContent);
+        let timeB = parseInt(b.children[4].textContent);
+
+        if (percentB !== percentA) {
+          return percentB - percentA; // maior % primeiro
+        } else {
+          return timeA - timeB; // menor tempo primeiro
+        }
+      });
+
+      leaderboardBody.innerHTML = "";
+      rows.forEach((r, idx) => {
+        r.children[0].textContent = (idx + 1) + "º";
+        leaderboardBody.appendChild(r);
+      });
+
+      alert(`Fim do quiz!\nVocê acertou ${score} de ${questions.length} (${percent}%) em ${timer} segundos.`);
+    }
+
+    function restartQuiz() {
+      currentQuestion = 0;
+      score = 0;
+      timer = 0;
+      shuffle(questions); // reembaralha perguntas
+      document.getElementById("leaderboard").style.display = "none";
+      document.getElementById("start-screen").style.display = "block";
+    }
+
+    function resetLeaderboard() {
+      const senha = prompt("Digite a senha para resetar o leaderboard:");
+      if (senha === "Luiz1207") {
+        document.getElementById("leaderboard-body").innerHTML = "";
+        alert("Leaderboard resetado com sucesso!");
+      } else {
+        alert("Senha incorreta!");
+      }
+    }
+  </script>
+</body>
+</html>
